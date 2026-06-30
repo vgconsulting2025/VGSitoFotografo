@@ -1,0 +1,39 @@
+---
+import { site, navItems } from '../data/site.js';
+const year = new Date().getFullYear();
+const socials = Object.entries(site.social).filter(([, url]) => url);
+const labels: Record<string, string> = {
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  pinterest: 'Pinterest',
+};
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div>
+        <a class="brand" href="/">{site.studioName}</a>
+        <p class="eyebrow" style="margin-top:0.8rem">{site.tagline}</p>
+      </div>
+
+      <nav class="footer-nav" aria-label="Navigazione footer">
+        {navItems.map((item) => <a href={item.href}>{item.label}</a>)}
+      </nav>
+
+      <div class="footer-nav">
+        <a class="link-underline" href={`mailto:${site.email}`}>{site.email}</a>
+        {socials.map(([key, url]) => (
+          <a class="link-underline" href={url} target="_blank" rel="noopener noreferrer">
+            {labels[key] ?? key}
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© {year} {site.studioName} · {site.location}</span>
+      <span>Fotografia di matrimoni dal {site.since}</span>
+    </div>
+  </div>
+</footer>

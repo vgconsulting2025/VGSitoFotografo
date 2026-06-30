@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site.js';
+
+const socials = Object.entries(site.social).filter(([, url]) => url);
+const socialLabels: Record<string, string> = {
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  pinterest: 'Pinterest',
+};
+---
+
+<BaseLayout
+  title="Contatti"
+  description={`Contatta ${site.studioName} per la fotografia del tuo matrimonio. Email, telefono e social.`}
+>
+  <section class="section container" style="padding-top:calc(var(--section-y) + 4rem)">
+    <div class="section-head" data-animate>
+      <span class="eyebrow">Contatti</span>
+      <h2>Parlami del tuo <em>giorno</em></h2>
+      <p class="lead" style="margin-top:1.2rem">
+        Ogni storia è unica. Scrivimi due righe sul vostro matrimonio: data,
+        luogo e cosa sognate. Vi risponderò il prima possibile.
+      </p>
+    </div>
+
+    <div class="contact-grid">
+      <!-- Recapiti -->
+      <dl class="contact-info" data-animate>
+        <dt>Email</dt>
+        <dd><a class="link-underline" href={`mailto:${site.email}`}>{site.email}</a></dd>
+
+        <dt>Telefono</dt>
+        <dd><a class="link-underline" href={`tel:${site.phone.replace(/\s+/g, '')}`}>{site.phone}</a></dd>
+
+        <dt>Dove</dt>
+        <dd>{site.location}</dd>
+
+        {socials.length > 0 && (
+          <>
+            <dt>Social</dt>
+            <dd>
+              <div class="contact-socials">
+                {socials.map(([key, url]) => (
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {socialLabels[key] ?? key}
+                  </a>
+                ))}
+              </div>
+            </dd>
+          </>
+        )}
+      </dl>
+
+      <!-- Form: apre il client di posta precompilato -->
+      <form id="contact-form" data-animate novalidate>
+        <div class="form-field">
+          <label for="cf-name">Nome e cognome</label>
+          <input type="text" id="cf-name" name="name" autocomplete="name" required />
+        </div>
+        <div class="form-field">
+          <label for="cf-email">La tua email</label>
+          <input type="email" id="cf-email" name="email" autocomplete="email" required />
+        </div>
+        <div class="form-field">
+          <label for="cf-date">Data del matrimonio (se la conosci)</label>
+          <input type="text" id="cf-date" name="date" placeholder="es. 14 giugno 2026" />
+        </div>
+        <div class="form-field">
+          <label for="cf-message">Il tuo messaggio</label>
+          <textarea id="cf-message" name="message" rows="5" required></textarea>
+        </div>
+        <button class="btn btn--accent" type="submit">Invia messaggio</button>
+        <p class="form-note" id="form-note">
+          Cliccando “Invia” si aprirà il tuo programma di posta con il messaggio
+          già pronto, da inviare a {site.email}.
+        </p>
+      </form>
+    </div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ email: site.email }}>
+  const form = document.getElementById('contact-form');
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const name = (data.get('name') || '').toString().trim();
+    const from = (data.get('email') || '').toString().trim();
+    const date = (data.get('date') || '').toString().trim();
+    const message = (data.get('message') || '').toString().trim();
+
+    if (!name || !from || !message) {
+      form.reportValidity?.();
+      return;
+    }
+
+    const subject = `Richiesta info matrimonio — ${name}`;
+    const body = [
+      `Nome: ${name}`,
+      `Email: ${from}`,
+      date ? `Data matrimonio: ${date}` : null,
+      '',
+      message,
+    ]
+      .filter((l) => l !== null)
+      .join('\n');
+
+    window.location.href =
+      `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+</script>

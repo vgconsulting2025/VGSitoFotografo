@@ -1,0 +1,205 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { photos, categories } from '../utils/portfolio.js';
+
+// Versione grande e ottimizzata (WebP) di ogni foto per la lightbox.
+const items = await Promise.all(
+  photos.map(async (photo) => {
+    const full = await getImage({ src: photo.src, width: 2000, format: 'webp' });
+    return { ...photo, full: full.src };
+  })
+);
+---
+
+<BaseLayout
+  title="Portfolio"
+  description="Portfolio di fotografia di matrimoni: matrimoni, coppie, ritratti e dettagli. Racconti per immagini firmati Ever After."
+>
+  <section class="section container" style="padding-top:calc(var(--section-y) + 4rem)">
+    <div class="section-head" data-animate>
+      <span class="eyebrow">Portfolio</span>
+      <h2>Storie d'<em>amore</em>, una cornice alla volta</h2>
+    </div>
+
+    <!-- ===================== FILTRI ===================== -->
+    <div class="filters" role="group" aria-label="Filtra per categoria" data-animate>
+      <button class="filter-btn" data-filter="all" aria-pressed="true">Tutti</button>
+      {categories.map((c) => (
+        <button class="filter-btn" data-filter={c.key} aria-pressed="false">{c.label}</button>
+      ))}
+    </div>
+
+    <!-- ===================== GRIGLIA ===================== -->
+    <div class="gallery" id="gallery" data-animate>
+      {items.map((photo, i) => (
+        <button
+          class="gallery-item"
+          type="button"
+          data-category={photo.category}
+          data-full={photo.full}
+          data-alt={photo.alt}
+          data-index={i}
+          aria-label={`Apri ingrandita: ${photo.alt}`}
+        >
+          <Picture
+            src={photo.src}
+            formats={['avif', 'webp']}
+            widths={[400, 700, 1000]}
+            sizes="(max-width:560px) 100vw, (max-width:980px) 50vw, 33vw"
+            alt={photo.alt}
+            loading="lazy"
+          />
+          <span class="tag" aria-hidden="true">{photo.label}</span>
+        </button>
+      ))}
+    </div>
+    <p class="gallery-empty" id="gallery-empty" hidden>Nessuna foto in questa categoria.</p>
+  </section>
+
+  <!-- ===================== LIGHTBOX ===================== -->
+  <div
+    class="lightbox"
+    id="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Foto ingrandita"
+    hidden
+  >
+    <button class="lightbox__btn lightbox__close" id="lb-close" aria-label="Chiudi (Esc)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+      </svg>
+    </button>
+    <button class="lightbox__btn lightbox__prev" id="lb-prev" aria-label="Foto precedente">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <button class="lightbox__btn lightbox__next" id="lb-next" aria-label="Foto successiva">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+
+    <figure class="lightbox__figure">
+      <img class="lightbox__img" id="lb-img" alt="" />
+      <figcaption class="lightbox__caption" id="lb-caption"></figcaption>
+    </figure>
+    <div class="lightbox__counter" id="lb-counter" aria-hidden="true"></div>
+  </div>
+</BaseLayout>
+
+<script>
+  // ---------------------------- FILTRI ----------------------------
+  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-btn'));
+  const allItems = Array.from(document.querySelectorAll<HTMLButtonElement>('.gallery-item'));
+  const emptyMsg = document.getElementById('gallery-empty');
+
+  function applyFilter(filter: string) {
+    let visibleCount = 0;
+    allItems.forEach((item) => {
+      const show = filter === 'all' || item.dataset.category === filter;
+      item.classList.toggle('is-hidden', !show);
+      if (show) visibleCount++;
+    });
+    if (emptyMsg) emptyMsg.hidden = visibleCount > 0;
+  }
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      applyFilter(btn.dataset.filter || 'all');
+    });
+  });
+
+  // --------------------------- LIGHTBOX ---------------------------
+  const lb = document.getElementById('lightbox') as HTMLDivElement;
+  const lbImg = document.getElementById('lb-img') as HTMLImageElement;
+  const lbCaption = document.getElementById('lb-caption') as HTMLElement;
+  const lbCounter = document.getElementById('lb-counter') as HTMLElement;
+  const btnClose = document.getElementById('lb-close') as HTMLButtonElement;
+  const btnPrev = document.getElementById('lb-prev') as HTMLButtonElement;
+  const btnNext = document.getElementById('lb-next') as HTMLButtonElement;
+
+  let visible: HTMLButtonElement[] = [];
+  let current = 0;
+  let lastFocused: HTMLElement | null = null;
+
+  function render() {
+    const item = visible[current];
+    if (!item) return;
+    lbImg.classList.remove('is-loaded');
+    lbImg.src = item.dataset.full || '';
+    lbImg.alt = item.dataset.alt || '';
+    lbCaption.textContent = item.dataset.alt || '';
+    lbCounter.textContent = `${current + 1} / ${visible.length}`;
+    // mostra/nasconde le frecce se c'è una sola foto
+    const multiple = visible.length > 1;
+    btnPrev.style.display = multiple ? '' : 'none';
+    btnNext.style.display = multiple ? '' : 'none';
+  }
+
+  lbImg.addEventListener('load', () => lbImg.classList.add('is-loaded'));
+
+  function openAt(item: HTMLButtonElement) {
+    visible = allItems.filter((it) => !it.classList.contains('is-hidden'));
+    current = visible.indexOf(item);
+    if (current < 0) current = 0;
+    lastFocused = document.activeElement as HTMLElement;
+    lb.hidden = false;
+    // forza reflow per attivare la transizione
+    void lb.offsetWidth;
+    lb.classList.add('is-open');
+    document.body.classList.add('no-scroll');
+    render();
+    btnClose.focus();
+  }
+
+  function close() {
+    lb.classList.remove('is-open');
+    document.body.classList.remove('no-scroll');
+    window.setTimeout(() => {
+      lb.hidden = true;
+      lbImg.src = '';
+    }, 400);
+    lastFocused?.focus();
+  }
+
+  const next = () => { current = (current + 1) % visible.length; render(); };
+  const prev = () => { current = (current - 1 + visible.length) % visible.length; render(); };
+
+  allItems.forEach((item) => item.addEventListener('click', () => openAt(item)));
+  btnClose.addEventListener('click', close);
+  btnNext.addEventListener('click', next);
+  btnPrev.addEventListener('click', prev);
+
+  // click sullo sfondo (non sull'immagine) chiude
+  lb.addEventListener('click', (e) => {
+    if (e.target === lb || (e.target as HTMLElement).classList.contains('lightbox__figure')) {
+      close();
+    }
+  });
+
+  // ------------------------ TASTIERA + FOCUS TRAP ------------------------
+  document.addEventListener('keydown', (e) => {
+    if (lb.hidden) return;
+    switch (e.key) {
+      case 'Escape': close(); break;
+      case 'ArrowRight': if (visible.length > 1) next(); break;
+      case 'ArrowLeft': if (visible.length > 1) prev(); break;
+      case 'Tab': {
+        // mantiene il focus dentro la lightbox
+        const focusables = [btnClose, btnPrev, btnNext].filter((b) => b.style.display !== 'none');
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+        break;
+      }
+    }
+  });
+</script>

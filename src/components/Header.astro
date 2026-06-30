@@ -1,0 +1,68 @@
+---
+import { site, navItems } from '../data/site.js';
+const path = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path.startsWith(href);
+---
+
+<header class="site-header" id="site-header">
+  <a class="brand" href="/" aria-label={`${site.studioName} — home`}>
+    {site.studioName}
+    <small>{site.role}</small>
+  </a>
+
+  <button
+    class="nav-toggle"
+    id="nav-toggle"
+    aria-label="Apri menu"
+    aria-expanded="false"
+    aria-controls="primary-nav"
+  >
+    <span></span>
+  </button>
+
+  <nav class="nav" id="primary-nav" aria-label="Navigazione principale">
+    {navItems.map((item) => (
+      <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+        {item.label}
+      </a>
+    ))}
+  </nav>
+</header>
+
+<script>
+  const header = document.getElementById('site-header');
+  const toggle = document.getElementById('nav-toggle');
+  const nav = document.getElementById('primary-nav');
+
+  // header con sfondo dopo lo scroll
+  const onScroll = () => {
+    if (!header) return;
+    header.classList.toggle('is-scrolled', window.scrollY > 40);
+  };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // menu mobile
+  const closeMenu = () => {
+    toggle?.setAttribute('aria-expanded', 'false');
+    toggle?.setAttribute('aria-label', 'Apri menu');
+    nav?.classList.remove('is-open');
+    document.body.classList.remove('no-scroll');
+  };
+  toggle?.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') === 'true';
+    if (open) {
+      closeMenu();
+    } else {
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('aria-label', 'Chiudi menu');
+      nav?.classList.add('is-open');
+      document.body.classList.add('no-scroll');
+    }
+  });
+  nav?.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenu));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+  });
+</script>

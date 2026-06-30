@@ -1,0 +1,58 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site.js';
+import portrait from '../images/about/portrait.jpg';
+---
+
+<BaseLayout
+  title="Chi sono"
+  description={`${site.photographerName}, ${site.role.toLowerCase()}. La storia, l'approccio e lo stile dietro Ever After.`}
+>
+  <section class="section container" style="padding-top:calc(var(--section-y) + 4rem)">
+    <div class="about-grid">
+      <div class="about-grid__media" data-animate>
+        <Image
+          src={portrait}
+          formats={['avif', 'webp']}
+          widths={[480, 800, 1100]}
+          sizes="(max-width:820px) 90vw, 45vw"
+          alt={`${site.photographerName}, ${site.role.toLowerCase()}`}
+          loading="eager"
+        />
+      </div>
+
+      <div class="about-text" data-animate>
+        <span class="eyebrow">Chi sono</span>
+        <h2 style="margin:1rem 0 1.8rem">
+          Racconto storie, <em>non</em> pose
+        </h2>
+        <p>
+          Ciao, sono {site.photographerName}. Da oltre {new Date().getFullYear() - site.since} anni
+          fotografo matrimoni con un solo obiettivo: restituire alle persone le
+          emozioni vere di un giorno irripetibile.
+        </p>
+        <p>
+          Il mio stile è discreto e naturale. Amo la luce morbida, i gesti
+          spontanei, gli sguardi che durano un istante. Sto un passo indietro,
+          lascio che la giornata scorra, e fermo ciò che conta davvero.
+        </p>
+        <p>
+          Lavoro in tutta {site.location} e sono felice di seguirvi ovunque la
+          vostra storia abbia bisogno di essere raccontata.
+        </p>
+        <p class="signature">{site.studioName}</p>
+
+        <div style="margin-top:2.5rem">
+          <a class="btn btn--accent" href="/contatti">Raccontami il tuo giorno</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="quote container">
+    <p data-animate>
+      We are not <em>forever</em>, but memories <em>are</em>.
+    </p>
+  </section>
+</BaseLayout>
